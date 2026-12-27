@@ -1,47 +1,37 @@
 import { Hono } from 'hono'
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie'
 import { HTTPException } from 'hono/http-exception'
-import { Database } from 'bun:sqlite'
-import { existsSync, mkdirSync } from 'fs'
-import { join } from 'path'
+import { sqlite } from './db/index'
 
-const DATABASE_PATH = process.env.DATABASE_PATH || './data/fleet.sqlite'
-
-if (!existsSync(join(process.cwd(), 'data'))) {
-  mkdirSync(join(process.cwd(), 'data'), { recursive: true })
-}
-
-const sqlite = new Database(DATABASE_PATH, { create: true })
-
-export function requireSession(c: any) {
+export function requireSession(c: any, next: any) {
   const token = getCookie(c, 'fleet_session')
   if (!token) {
     return c.json({ error: 'Sign in first' }, 401)
   }
   const result = sqlite.query(`SELECT username FROM sessions WHERE token = '${token}' AND expires_at > '${new Date().toISOString()}'`)
-  const row = result.get() as { username: string } | null
+  const row = result.get() as any
   if (!row) {
     return c.json({ error: 'Session expired' }, 401)
   }
   c.set('user', { username: row.username })
-  return c.next()
+  next()
 }
 
-export function requireAdmin(c: any) {
+export function requireAdmin(c: any, next: any) {
   const user = c.get('user')
   if (!user || user.role !== 'admin') {
     return c.json({ error: 'Admin required' }, 403)
   }
-  return c.next()
+  next()
 }
 
 export function login(c: any, username: string, password: string): { username: string; name: string; role: string } {
   const result = sqlite.query(`SELECT username, name, role, password_hash FROM users WHERE username = '${username}'`)
-  const row = result.get() as { username: string; name: string; role: string; passwordHash: string } | null
+  const row = result.get() as any
   if (!row) {
     throw new HTTPException(401, { message: 'Invalid credentials' })
   }
-  const valid = Bun.password.verify(password, row.passwordHash)
+  const valid = Bun.password.verify(password, row.password_hash)
   if (!valid) {
     throw new HTTPException(401, { message: 'Invalid credentials' })
   }
@@ -67,7 +57,7 @@ export function getMe(c: any) {
     return c.json({ error: 'Sign in first' }, 401)
   }
   const result = sqlite.query(`SELECT username, name, role FROM users WHERE username = '${user.username}'`)
-  const row = result.get() as { username: string; name: string; role: string } | null
+  const row = result.get() as any
   if (!row) {
     return c.json({ error: 'User not found' }, 404)
   }
