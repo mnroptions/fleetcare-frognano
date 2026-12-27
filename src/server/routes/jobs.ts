@@ -130,7 +130,7 @@ jobRoutes.patch('/api/jobs/:id', requireSession, async c => {
     }
     update.costCents = costCents
   }
-  sqlite.exec(`UPDATE jobs SET ? WHERE id = ?`, JSON.stringify(update), [id])
+  sqlite.exec('UPDATE jobs SET title=?, description=?, priority=?, status=?, completed_at=?, due_date=?, assignee=?, cost_cents=? WHERE id = ?', [update.title, update.description, update.priority, update.status, update.completedAt, update.dueDate, update.assignee, update.costCents, id])
   const stmt: any = sqlite.query(`SELECT id, vehicle_id, title, description, priority, status, due_date, assignee, cost_cents, created_at, completed_at FROM jobs WHERE id = ?`)
   const job = stmt.get() as any
   return c.json({ id: job.id, ...job })

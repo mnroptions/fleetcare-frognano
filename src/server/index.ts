@@ -3,7 +3,7 @@ import { join } from 'path'
 import { sqlite } from './db/index'
 
 const PORT = parseInt(process.env.PORT || '8080', 10)
-const DATABASE_PATH = process.env.DATABASE_PATH || './data/fleet.sqlite'
+const dbPath = process.env.DATABASE_PATH || './data/fleet.sqlite'; const DATABASE_PATH = dbPath.startsWith('/') ? dbPath : join(process.cwd(), dbPath)
 
 if (!existsSync(join(process.cwd(), 'data'))) {
   mkdirSync(join(process.cwd(), 'data'), { recursive: true })
