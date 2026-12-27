@@ -80,12 +80,12 @@ export async function getJobs(status?: string, vehicleId?: string, assignee?: st
   return res.json() as Promise<Paginated<Job>>;
 }
 
-export async function createJob(job: { vehicleId: string; title: string; description?: string; priority?: 'low' | 'medium' | 'high'; dueDate?: string; assignee?: string; costCents?: number }): Promise<Job> {
+export async function createJob(job: { vehicleId: string; title: string; description?: string | null; priority?: "low" | "medium" | "high"; dueDate?: string | null; assignee?: string | null; costCents?: number }): Promise<Job> {
   const res = await apiRequest('/api/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(job) });
   return res.json() as Promise<Job>;
 }
 
-export async function updateJob(id: string, job: { title?: string; description?: string; priority?: 'low' | 'medium' | 'high'; status?: 'open' | 'in_progress' | 'done'; dueDate?: string; assignee?: string; costCents?: number }): Promise<Job> {
+export async function updateJob(id: string, job: { title?: string; description?: string | null; priority?: "low" | "medium" | "high"; status?: "open" | "in_progress" | "done"; dueDate?: string | null; assignee?: string | null; costCents?: number }): Promise<Job> {
   const res = await apiRequest(`/api/jobs/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(job) });
   return res.json() as Promise<Job>;
 }
@@ -97,4 +97,8 @@ export async function deleteJob(id: string): Promise<void> {
 export async function getSummary(): Promise<Summary> {
   const res = await apiRequest('/api/summary');
   return res.json() as Promise<Summary>;
+}
+
+export async function logout(): Promise<void> {
+  await apiRequest('/api/logout');
 }

@@ -1,4 +1,5 @@
 import { ReactNode } from 'react'
+import { Button } from './Button'
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <div className="flex flex-col items-center justify-center py-12 text-center">

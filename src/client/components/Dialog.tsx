@@ -1,4 +1,5 @@
 import { useRef, useEffect } from 'react'
+import type { ReactNode } from 'react'
 export function Dialog({ children, onClose }: { children: ReactNode; onClose?: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {

@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { Menu, X, Moon, Sun, LogOut, Dashboard, Truck, Clipboard, Users } from 'lucide-react'
+import { Menu, X, Moon, Sun, LogOut, Truck, Clipboard, Users } from 'lucide-react'
+import { Button } from './Button'
+import { Skeleton } from './Skeleton'
 import { me, logout } from '../api'
 
 export function Layout({ children }: { children: React.ReactNode }) {
+  const navigate = useNavigate()
   const [user, setUser] = useState<User | null>(null)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [darkMode, setDarkMode] = useState(false)
@@ -36,7 +39,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
         <nav className="p-2">
           <Link to="/" className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
-            <Dashboard size={18} /> Dashboard
+            <Truck size={18} /> Dashboard
           </Link>
           <Link to="/vehicles" className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
             <Truck size={18} /> Vehicles

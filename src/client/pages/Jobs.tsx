@@ -1,8 +1,8 @@
 import { useState, useRef } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { Plus, Search, Filter, MoreVertical } from 'lucide-react'
-import { getJobs, createJob, updateJob, deleteJob, getVehicle, getUsers } from '../api'
+import { getJobs, createJob, updateJob, deleteJob, getVehicle, getUsers, getVehicles, Job } from '../api'
 import { Button, Field, Card, Dialog, Badge, EmptyState, ErrorState } from '../components'
 
 const columns = ['open', 'in_progress', 'done'] as const
@@ -13,7 +13,7 @@ export function Jobs() {
   const [statusFilter, setStatusFilter] = useState('')
   const [isAddOpen, setIsAddOpen] = useState(false)
   const [editingJob, setEditingJob] = useState<Job | null>(null)
-  const [editForm, setEditForm] = useState({ title: '', description: null, priority: 'medium', status: 'open', dueDate: null, assignee: '', costCents: 0, vehicleId: '' })
+  const [editForm, setEditForm] = useState<{ title: string; description: string | null; priority: 'medium' | 'low' | 'high'; status: 'open' | 'in_progress' | 'done'; dueDate: string | null; assignee: string | null; costCents: number; vehicleId: string }>({ title: '', description: null, priority: 'medium', status: 'open', dueDate: null, assignee: null, costCents: 0, vehicleId: '' })
   const [moveTarget, setMoveTarget] = useState<{ id: string; status: Column } | null>(null)
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -21,28 +21,25 @@ export function Jobs() {
   const vehicles = useQuery({ queryKey: ['vehicles'], queryFn: () => getVehicles() })
   const users = useQuery({ queryKey: ['users'], queryFn: () => getUsers() })
   const jobs = useQuery({ queryKey: ['jobs', statusFilter], queryFn: () => getJobs(statusFilter || undefined) })
-  const add = useMutation({ mutationFn: createJob, onSuccess: () => queryClient.invalidateQueries({ queryKey: ['jobs'] }) })
-  const update = useMutation({ mutationFn: updateJob, onSuccess: () => queryClient.invalidateQueries({ queryKey: ['jobs'] }) })
-  const deleteMut = useMutation({ mutationFn: deleteJob, onSuccess: () => queryClient.invalidateQueries({ queryKey: ['jobs'] }) })
 
   const filtered = jobs.data?.data.filter(j => {
     const q = search.toLowerCase()
     return j.title.toLowerCase().includes(q) || j.plate.toLowerCase().includes(q)
   }) || []
 
-  function openAdd() { setEditForm({ title: '', description: null, priority: 'medium', status: 'open', dueDate: null, assignee: '', costCents: 0, vehicleId: '' }); setIsAddOpen(true) }
+  function openAdd() { setEditForm({ title: '', description: null, priority: 'medium', status: 'open', dueDate: null, assignee: null, costCents: 0, vehicleId: '' }); setIsAddOpen(true) }
   function openEdit(j: Job) { const v = vehicles.data?.data.find(vi => vi.id === j.vehicleId) || {}
-    setEditForm({ title: j.title, description: j.description, priority: j.priority, status: j.status, dueDate: j.dueDate, assignee: j.assignee || '', costCents: j.costCents, vehicleId: j.vehicleId })
+    setEditForm({ title: j.title, description: j.description, priority: j.priority, status: j.status, dueDate: j.dueDate, assignee: j.assignee, costCents: j.costCents, vehicleId: j.vehicleId })
     setEditingJob(j)
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (editingJob) {
-      await update(editingJob.id, editForm)
+      await updateJob(editingJob.id, editForm)
       setEditingJob(null)
     } else {
-      await add({ vehicleId: editForm.vehicleId, title: editForm.title, description: editForm.description, priority: editForm.priority, dueDate: editForm.dueDate, assignee: editForm.assignee || null, costCents: editForm.costCents })
+      await createJob(editForm)
     }
     setIsAddOpen(false)
   }
@@ -76,7 +73,7 @@ export function Jobs() {
                       </div>
                       {j.dueDate && <p className="text-xs text-gray-500 mt-1">{j.dueDate}</p>}
                       {j.assignee && <p className="text-xs text-gray-500">{j.assignee}</p>}
-                      {new Date(j.dueDate!).getTime() < Date.now() && j.status !== 'done' && <span className="text-red-600 text-xs ml-1">Overdue</span>}
+                      {j.dueDate && new Date(j.dueDate).getTime() < Date.now() && j.status !== 'done' && <span className="text-red-600 text-xs ml-1">Overdue</span>}
                     </div>
                   )
                 })}
@@ -98,7 +95,7 @@ export function Jobs() {
             <input value={editForm.title} onChange={e => setEditForm({ ...editForm, title: e.target.value })} required />
           </Field>
           <Field label="Description">
-            <textarea value={editForm.description || ''} onChange={e => setEditForm({ ...editForm, description: e.target.value || null })} />
+            <textarea value={editForm.description ?? ''} onChange={e => setEditForm({ ...editForm, description: e.target.value === '' ? null : (e.target.value as string) })} />
           </Field>
           <Field label="Priority">
             <select value={editForm.priority} onChange={e => setEditForm({ ...editForm, priority: e.target.value as any })}>
@@ -106,10 +103,10 @@ export function Jobs() {
             </select>
           </Field>
           <Field label="Due date">
-            <input type="date" value={editForm.dueDate || ''} onChange={e => setEditForm({ ...editForm, dueDate: e.target.value || null })} />
+            <input type="date" value={editForm.dueDate ?? ''} onChange={e => setEditForm({ ...editForm, dueDate: e.target.value === '' ? null : e.target.value })} />
           </Field>
           <Field label="Assignee">
-            <select value={editForm.assignee || ''} onChange={e => setEditForm({ ...editForm, assignee: e.target.value || null })}>
+            <select value={editForm.assignee ?? ''} onChange={e => setEditForm({ ...editForm, assignee: e.target.value === '' ? null : e.target.value })}>
               <option value="">Unassigned</option>
               {users.data?.map(u => <option key={u.username} value={u.username}>{u.name}</option>)}
             </select>

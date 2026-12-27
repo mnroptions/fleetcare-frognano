@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Button, Field } from '../components'
+import { Button, Field, Card } from '../components'
 import { login } from '../api'
 
 export function Login() {

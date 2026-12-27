@@ -42,12 +42,3 @@ export function Dashboard() {
     </div>
   )
 }
-
-function Card({ title, value }: { title: string; value: number }) {
-  return (
-    <div className="card p-6">
-      <h3 className="text-sm text-gray-500 dark:text-gray-400 mb-2">{title}</h3>
-      <p className="text-3xl font-bold">{value}</p>
-    </div>
-  )
-}

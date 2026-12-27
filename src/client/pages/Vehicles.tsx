@@ -2,7 +2,7 @@ import { useState, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { Plus, Search, Filter } from 'lucide-react'
-import { getVehicles, getVehicle, createVehicle, updateVehicle, deleteVehicle } from '../api'
+import { getVehicles, getVehicle, createVehicle, updateVehicle, deleteVehicle, Vehicle } from '../api'
 import { Button, Field, Card, Dialog, Badge, EmptyState, ErrorState } from '../components'
 
 export function Vehicles() {
@@ -18,8 +18,8 @@ export function Vehicles() {
   const navigate = useNavigate()
 
   const vehicles = useQuery({ queryKey: ['vehicles', search, statusFilter, typeFilter], queryFn: () => getVehicles(search || undefined, statusFilter || undefined, typeFilter || undefined) })
-  const add = useMutation({ mutationFn: createVehicle, onSuccess: () => queryClient.invalidateQueries({ queryKey: ['vehicles'] }) })
-  const update = useMutation({ mutationFn: updateVehicle, onSuccess: () => queryClient.invalidateQueries({ queryKey: ['vehicles'] }) })
+  const add = useMutation({ mutationFn: ({ plate, make, model, year, type, status, odometerKm }) => createVehicle({ plate, make, model, year, type, status, odometerKm }), onSuccess: () => queryClient.invalidateQueries({ queryKey: ['vehicles'] }) })
+  const update = useMutation({ mutationFn: ({ id, plate, make, model, year, type, status, odometerKm }) => updateVehicle(id, { plate, make, model, year, type, status, odometerKm }), onSuccess: () => queryClient.invalidateQueries({ queryKey: ['vehicles'] }) })
   const deleteMut = useMutation({ mutationFn: deleteVehicle, onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['vehicles'] }); setDeleteConfirm(false) } })
 
   const filtered = vehicles.data?.data.filter(v => {
@@ -34,10 +34,10 @@ export function Vehicles() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (editingVehicle) {
-      await update(editingVehicle.id, editForm)
+      await update({ id: editingVehicle.id, ...editForm })
       setEditingVehicle(null)
     } else {
-      await add({ plate: editForm.plate, make: editForm.make, model: editForm.model, year: editForm.year, type: editForm.type, status: editForm.status, odometerKm: editForm.odometerKm })
+      await add(editForm)
     }
     setIsAddOpen(false)
   }

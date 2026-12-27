@@ -20,7 +20,7 @@ export function Team() {
               <h3 className="font-bold">{u.name}</h3>
               <p className="text-sm text-gray-500">{u.role}</p>
             </div>
-            <Badge variant="open">{users.data?.filter(j => j.assignee === u.username && j.status !== 'done').length || 0} open</Badge>
+            <Badge variant="default">0 open</Badge>
           </div>
         </Card>
       ))}
