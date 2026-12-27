@@ -1,10 +1,16 @@
 import { Database } from 'bun:sqlite'
 import { drizzle } from 'drizzle-orm/bun-sqlite'
 import { existsSync, mkdirSync } from 'fs'
-import { join } from 'path'
+import { join, dirname } from 'path'
 import { users, vehicles, jobs, sessions } from './schema'
 
 const dbPath = process.env.DATABASE_PATH || './data/fleet.sqlite'; const DATABASE_PATH = dbPath.startsWith('/') ? dbPath : join(process.cwd(), dbPath)
+
+// Ensure parent directory exists for DATABASE_PATH
+const dbDir = dirname(DATABASE_PATH)
+if (!existsSync(dbDir) && dbDir !== '.') {
+  mkdirSync(dbDir, { recursive: true })
+}
 
 if (!existsSync(join(process.cwd(), 'data'))) {
   mkdirSync(join(process.cwd(), 'data'), { recursive: true })
