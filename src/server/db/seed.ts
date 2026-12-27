@@ -1,8 +1,22 @@
 import { Database } from 'bun:sqlite'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, existsSync } from 'node:fs'
 
 const DATABASE_PATH = process.env.DATABASE_PATH || './data/fleet.sqlite'
-mkdirSync('./data', { recursive: true })
+
+// Get directory path for mkdirSync
+let dirPath: string
+if (DATABASE_PATH.startsWith('/')) {
+  const lastSlash = DATABASE_PATH.lastIndexOf('/')
+  dirPath = lastSlash >= 0 ? DATABASE_PATH.slice(0, lastSlash) : '.'
+} else {
+  // For relative paths, remove filename
+  const lastSlash = DATABASE_PATH.lastIndexOf('/')
+  dirPath = lastSlash >= 0 ? DATABASE_PATH.slice(0, lastSlash) : '.'
+}
+if (!existsSync(dirPath)) {
+  mkdirSync(dirPath, { recursive: true })
+}
+
 const sqlite = new Database(DATABASE_PATH, { create: true })
 
 sqlite.exec(`CREATE TABLE IF NOT EXISTS users (
