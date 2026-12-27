@@ -20,17 +20,24 @@ export function VehicleDetail() {
     }
   }, [vehicle.data])
 
-  const update = useMutation({ mutationFn: updateVehicle, onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['vehicle', id] }); queryClient.invalidateQueries({ queryKey: ['vehicles'] }) } })
-  const deleteMut = useMutation({ mutationFn: deleteVehicle, onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['vehicle', id] }); queryClient.invalidateQueries({ queryKey: ['vehicles'] }); navigate('/') } })
+  type UpdateContext = { id: string; plate?: string; make?: string; model?: string; year?: number; type?: 'van' | 'truck' | 'car' | 'bus'; status?: 'active' | 'workshop' | 'retired'; odometerKm?: number }
+  const update = useMutation({ 
+    mutationFn: async (ctx: UpdateContext) => updateVehicle(ctx.id, { plate: ctx.plate, make: ctx.make, model: ctx.model, year: ctx.year, type: ctx.type, status: ctx.status, odometerKm: ctx.odometerKm }), 
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['vehicle', id] }); queryClient.invalidateQueries({ queryKey: ['vehicles'] }) } 
+  })
+  const deleteMut = useMutation({ 
+    mutationFn: async (id: string) => deleteVehicle(id), 
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['vehicle', id] }); queryClient.invalidateQueries({ queryKey: ['vehicles'] }); navigate('/') } 
+  })
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    await update(id!, editForm)
+    await update({ id: id!, plate: editForm.plate, make: editForm.make, model: editForm.model, year: editForm.year, type: editForm.type, status: editForm.status, odometerKm: editForm.odometerKm })
     setIsEditOpen(false)
   }
 
   async function handleDeleteConfirm() {
-    await deleteMut()
+    await deleteMut(id!)
     setDeleteConfirm(false)
   }
 
