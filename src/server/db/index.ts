@@ -2,6 +2,7 @@ import { Database } from 'bun:sqlite'
 import { drizzle } from 'drizzle-orm/bun-sqlite'
 import { existsSync, mkdirSync } from 'fs'
 import { join } from 'path'
+import { users, vehicles, jobs, sessions } from './schema'
 
 const DATABASE_PATH = process.env.DATABASE_PATH || './data/fleet.sqlite'
 
