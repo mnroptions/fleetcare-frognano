@@ -82,3 +82,5 @@ function Books() {
 }
 export function Example() { return <QueryClientProvider client={new QueryClient()}><BrowserRouter><NavLink to="/books">Books</NavLink><Routes><Route path="/books" element={<Books />} /></Routes></BrowserRouter></QueryClientProvider> }
 ```
+`useMutation` and `useQuery` return objects, not functions: call `add.mutate(value)`, or `await add.mutateAsync(value)` to wait. `mutationFn` takes exactly one argument, so pass an object for several values.
+
