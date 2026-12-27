@@ -15,6 +15,10 @@ const book = db.insert(books).values({ title: 'A', kind: 'novel' }).returning().
 const list = db.select().from(books).where(and(eq(books.kind, 'novel'), like(books.title, '%A%'))).orderBy(books.title).all()
 db.update(books).set({ title: 'B' }).where(eq(books.id, book.id)).run()
 db.delete(books).where(eq(books.id, book.id)).run()
+// plain SQL: get() returns one row or null, all() returns an array; statements are never closed or freed
+const count = (sqlite.query('SELECT count(*) AS n FROM books').get() as { n: number }).n
+const novels = sqlite.query('SELECT title FROM books WHERE kind = ?').all('novel') as { title: string }[]
+sqlite.query('INSERT INTO books (title, kind) VALUES (?, ?)').run('C', 'comic')
 ```
 
 ## Hono 5 and Zod 4
