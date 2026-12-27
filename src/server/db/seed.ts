@@ -152,4 +152,6 @@ async function seed(): Promise<void> {
   }
 }
 
+export { seed }
+
 if (import.meta.main) await seed()
