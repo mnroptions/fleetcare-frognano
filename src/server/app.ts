@@ -2,14 +2,16 @@ import { Hono } from 'hono'
 import { existsSync, mkdirSync } from 'fs'
 import { join } from 'path'
 import { sqlite } from './db/index'
+import { seed } from './db/seed'
+import { requireSession, requireAdmin, login, logout, getMe } from './auth'
+import { jobRoutes } from './routes/jobs'
+import { summaryRoutes } from './routes/summary'
 
 const DATABASE_PATH = process.env.DATABASE_PATH || './data/fleet.sqlite'
 
 if (!existsSync(join(process.cwd(), 'data'))) {
   mkdirSync(join(process.cwd(), 'data'), { recursive: true })
 }
-
-import { seed } from './db/seed'
 
 async function init() {
   await seed()
@@ -18,8 +20,6 @@ async function init() {
 init()
 
 const app = new Hono()
-
-import { requireSession, requireAdmin, login, logout, getMe } from './auth'
 
 app.use('*', async (c, next) => {
   await next()
@@ -82,7 +82,7 @@ app.get('/api/vehicles', requireSession, async c => {
 })
 
 app.get('/api/vehicles/:id', requireSession, async c => {
-  const id = c.req.param('id')
+  const id: string = c.req.param('id')
   const stmt: any = (sqlite as any).query(`SELECT id, plate, make, model, year, type, status, odometer_km, created_at FROM vehicles WHERE id = ?`).get()
   const vehicle = stmt as any
   if (!vehicle) {
@@ -131,7 +131,7 @@ app.post('/api/vehicles', requireSession, requireAdmin, async c => {
   if (stmt.get()) {
     return c.json({ error: 'Plate already exists' }, 409)
   }
-  const nowDate = new Date().toISOString().split('T')[0]
+  const nowDate: string = new Date().toISOString().split('T')[0]
   (sqlite as any).exec(`INSERT INTO vehicles (plate, make, model, year, type, status, odometer_km, created_at) VALUES ('${plate}', '${make}', '${model}', ${year}, '${body.type}', '${status}', ${odometerKm}, '${nowDate}')`)
   const stmt2: any = (sqlite as any).query(`SELECT id, plate, make, model, year, type, status, odometer_km, created_at FROM vehicles WHERE id = last_insert_rowid()`)
   const vehicle = stmt2.get() as any
@@ -139,7 +139,7 @@ app.post('/api/vehicles', requireSession, requireAdmin, async c => {
 })
 
 app.patch('/api/vehicles/:id', requireSession, requireAdmin, async c => {
-  const id = c.req.param('id')
+  const id: string = c.req.param('id')
   let body: any = undefined
   try {
     body = await c.req.json()
@@ -201,7 +201,7 @@ app.patch('/api/vehicles/:id', requireSession, requireAdmin, async c => {
 })
 
 app.delete('/api/vehicles/:id', requireSession, requireAdmin, async c => {
-  const id = c.req.param('id')
+  const id: string = c.req.param('id')
   (sqlite as any).exec(`DELETE FROM jobs WHERE vehicle_id = ?`, [id] as any)
   (sqlite as any).exec(`DELETE FROM vehicles WHERE id = ?`, [id] as any)
   return c.json({})
@@ -209,7 +209,7 @@ app.delete('/api/vehicles/:id', requireSession, requireAdmin, async c => {
 
 app.get('/api/jobs', requireSession, async c => {
   const status = c.req.query('status') || ''
-  const vehicleId = c.req.query('vehicleId') || ''
+  const vehicleId: string = c.req.query('vehicleId') || ''
   const assignee = c.req.query('assignee') || ''
   let sql = 'SELECT id, vehicle_id, title, description, priority, status, due_date, assignee, cost_cents, created_at, completed_at FROM jobs'
   const params: any[] = []
@@ -241,7 +241,7 @@ app.post('/api/jobs', requireSession, async c => {
   if (!body || !body.vehicleId || !body.title) {
     return c.json({ error: 'Missing required fields' }, 400)
   }
-  const vehicleId = body.vehicleId
+  const vehicleId: number = body.vehicleId
   const title = body.title.trim()
   if (title.length < 1 || title.length > 120) {
     return c.json({ error: 'Title must be 1-120 characters' }, 400)
@@ -264,7 +264,7 @@ app.post('/api/jobs', requireSession, async c => {
   if (assignee !== null && assigneeCheck && !assigneeCheck.get()) {
     return c.json({ error: 'Assignee not found' }, 400)
   }
-  const nowDate = new Date().toISOString().split('T')[0]
+  const nowDate: string = new Date().toISOString().split('T')[0]
   (sqlite as any).exec(`INSERT INTO jobs (vehicle_id, title, description, priority, status, due_date, assignee, cost_cents, created_at, completed_at) VALUES (${vehicleId}, '${title}', '${body.description ?? ""}', '${priority}', 'open', ${dueDate === null ? 'NULL' : `'${dueDate}'`}, ${assignee === null ? 'NULL' : `'${assignee}'`}, ${costCents}, '${nowDate}', NULL)`)
   const stmt2: any = (sqlite as any).query(`SELECT id, vehicle_id, title, description, priority, status, due_date, assignee, cost_cents, created_at, completed_at FROM jobs WHERE id = last_insert_rowid()`)
   const job = stmt2.get() as any
@@ -272,7 +272,7 @@ app.post('/api/jobs', requireSession, async c => {
 })
 
 app.patch('/api/jobs/:id', requireSession, async c => {
-  const id = c.req.param('id')
+  const id: string = c.req.param('id')
   let body: any = undefined
   try {
     body = await c.req.json()
@@ -327,7 +327,7 @@ app.patch('/api/jobs/:id', requireSession, async c => {
 })
 
 app.delete('/api/jobs/:id', requireSession, requireAdmin, async c => {
-  const id = c.req.param('id')
+  const id: string = c.req.param('id')
   (sqlite as any).exec(`DELETE FROM jobs WHERE id = ?`, [id] as any)
   return c.json({})
 })
@@ -394,3 +394,6 @@ app.get('*', async c => {
 })
 
 export { app }
+
+app.route('/api/jobs', jobRoutes)
+app.route('/api/summary', summaryRoutes)
