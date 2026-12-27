@@ -4,7 +4,7 @@ import { requireSession } from '../auth'
 
 const summaryRoutes = new Hono()
 
-summaryRoutes.get('/api/summary', requireSession, async c => {
+summaryRoutes.get('/summary', requireSession, async c => {
   const now = new Date()
   const today = now.toISOString().split('T')[0]
   const stmt: any = sqlite.query('SELECT status, count(*) as cnt FROM vehicles GROUP BY status')

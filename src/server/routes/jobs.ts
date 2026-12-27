@@ -4,7 +4,7 @@ import { requireSession, requireAdmin } from '../auth'
 
 const jobRoutes = new Hono()
 
-jobRoutes.get('/api/jobs', requireSession, async c => {
+jobRoutes.get('/jobs', requireSession, async c => {
   const status = c.req.query('status') || ''
   const vehicleId = c.req.query('vehicleId') || ''
   const assignee = c.req.query('assignee') || ''
@@ -33,7 +33,7 @@ jobRoutes.get('/api/jobs', requireSession, async c => {
   return c.json({ jobs: mappedJobs, total: jobs.length })
 })
 
-jobRoutes.post('/api/jobs', requireSession, async c => {
+jobRoutes.post('/jobs', requireSession, async c => {
   let body: any = undefined
   try {
     body = await c.req.json()
@@ -81,7 +81,7 @@ jobRoutes.post('/api/jobs', requireSession, async c => {
   return c.json({ id: job.id, ...job }, 201)
 })
 
-jobRoutes.patch('/api/jobs/:id', requireSession, async c => {
+jobRoutes.patch('/jobs/:id', requireSession, async c => {
   const id = c.req.param('id')
   let body: any = undefined
   try {
@@ -136,7 +136,7 @@ jobRoutes.patch('/api/jobs/:id', requireSession, async c => {
   return c.json({ id: job.id, ...job })
 })
 
-jobRoutes.delete('/api/jobs/:id', requireSession, requireAdmin, async c => {
+jobRoutes.delete('/jobs/:id', requireSession, requireAdmin, async c => {
   const id = c.req.param('id')
   sqlite.exec(`DELETE FROM jobs WHERE id = ?`, [id])
   return c.status(204)

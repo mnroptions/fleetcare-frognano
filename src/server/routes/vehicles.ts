@@ -4,7 +4,7 @@ import { requireSession, requireAdmin } from '../auth'
 
 const vehicleRoutes = new Hono()
 
-vehicleRoutes.get('/api/vehicles', requireSession, async c => {
+vehicleRoutes.get('/vehicles', requireSession, async c => {
   const q = c.req.query('q') || ''
   const status = c.req.query('status') || ''
   const type = c.req.query('type') || ''
@@ -28,7 +28,7 @@ vehicleRoutes.get('/api/vehicles', requireSession, async c => {
   return c.json({ vehicles, total: vehicles.length })
 })
 
-vehicleRoutes.get('/api/vehicles/:id', requireSession, async c => {
+vehicleRoutes.get('/vehicles/:id', requireSession, async c => {
   const id = c.req.param('id')
   const stmt: any = sqlite.query(`SELECT id, plate, make, model, year, type, status, odometer_km, created_at FROM vehicles WHERE id = ?`).get()
   const vehicle = stmt as any
@@ -40,7 +40,7 @@ vehicleRoutes.get('/api/vehicles/:id', requireSession, async c => {
   return c.json({ ...vehicle, jobs })
 })
 
-vehicleRoutes.post('/api/vehicles', requireSession, requireAdmin, async c => {
+vehicleRoutes.post('/vehicles', requireSession, requireAdmin, async c => {
   let body: any = undefined
   try {
     body = await c.req.json()
@@ -85,7 +85,7 @@ vehicleRoutes.post('/api/vehicles', requireSession, requireAdmin, async c => {
   return c.json({ id: vehicle.id, ...vehicle }, 201)
 })
 
-vehicleRoutes.patch('/api/vehicles/:id', requireSession, requireAdmin, async c => {
+vehicleRoutes.patch('/vehicles/:id', requireSession, requireAdmin, async c => {
   const id = c.req.param('id')
   let body: any = undefined
   try {
@@ -147,14 +147,14 @@ vehicleRoutes.patch('/api/vehicles/:id', requireSession, requireAdmin, async c =
   return c.json({ id: vehicle.id, ...vehicle })
 })
 
-vehicleRoutes.delete('/api/vehicles/:id', requireSession, requireAdmin, async c => {
+vehicleRoutes.delete('/vehicles/:id', requireSession, requireAdmin, async c => {
   const id = c.req.param('id')
   sqlite.exec(`DELETE FROM jobs WHERE vehicle_id = ?`, [id])
   sqlite.exec(`DELETE FROM vehicles WHERE id = ?`, [id])
   return c.status(204)
 })
 
-vehicleRoutes.get('/api/vehicles.csv', requireSession, async c => {
+vehicleRoutes.get('/vehicles.csv', requireSession, async c => {
   const stmt: any = sqlite.query(`SELECT plate, make, model, year, type, status, odometer_km FROM vehicles`)
   const rows = (stmt.all() as any[]) as any[]
   let csv = 'plate,make,model,year,type,status,odometer_km\n'
