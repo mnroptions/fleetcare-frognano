@@ -1,0 +1,33 @@
+{
+  "name": "fleetcare",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/server/index.ts",
+    "build": "bun run build.ts",
+    "start": "bun src/server/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@hono/zod-validator": "0.9.3",
+    "@tanstack/react-query": "5.108.11",
+    "drizzle-orm": "0.45.4",
+    "hono": "5.0.6",
+    "lucide-react": "1.96.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "8.5.5",
+    "recharts": "3.11.3",
+    "react-is": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "bun-plugin-tailwind": "0.1.2",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.1.2"
+  }
+}
