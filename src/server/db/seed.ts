@@ -1,6 +1,8 @@
 import { Database } from 'bun:sqlite'
+import { mkdirSync } from 'node:fs'
 
 const DATABASE_PATH = process.env.DATABASE_PATH || './data/fleet.sqlite'
+mkdirSync('./data', { recursive: true })
 const sqlite = new Database(DATABASE_PATH, { create: true })
 
 sqlite.exec(`CREATE TABLE IF NOT EXISTS users (
@@ -47,7 +49,7 @@ const today = new Date().toISOString().split('T')[0]
 
 async function seed(): Promise<void> {
   const stmt = sqlite.prepare('SELECT count(*) as count FROM users')
-  const result = stmt.get()
+  const result = stmt.get() as any
   if (result.count > 0) return
 
   const usersData = [
@@ -97,7 +99,7 @@ async function seed(): Promise<void> {
   const vehicleIds: Record<string, number> = {}
   for (const v of vehiclesData) {
     const stmt = sqlite.prepare('SELECT id FROM vehicles WHERE plate = ?', [v.plate])
-    const result = stmt.get()
+    const result = stmt.get() as any
     vehicleIds[v.plate] = result.id
   }
 
