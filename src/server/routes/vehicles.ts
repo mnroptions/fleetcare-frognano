@@ -35,7 +35,7 @@ vehicleRoutes.get('/api/vehicles/:id', requireSession, async c => {
   if (!vehicle) {
     return c.json({ error: 'Not found' }, 404)
   }
-  const stmt2: any = sqlite.query(`SELECT id, vehicle_id, title, description, priority, status, due_date, assignee, cost_cents, created_at, completed_at FROM jobs WHERE vehicle_id = ? ORDER BY id DESC`).all([id])
+  const stmt2: any = sqlite.query(`SELECT id, vehicle_id, title, description, priority, status, due_date, assignee, cost_cents, created_at, completed_at FROM jobs WHERE vehicle_id = ? ORDER BY id DESC`).all(id)
   const jobs = (stmt2.all() as any[]) as any[]
   return c.json({ ...vehicle, jobs })
 })
@@ -80,7 +80,7 @@ vehicleRoutes.post('/api/vehicles', requireSession, requireAdmin, async c => {
   }
   const now = new Date().toISOString().split('T')[0]
   sqlite.exec(`INSERT INTO vehicles (plate, make, model, year, type, status, odometer_km, created_at) VALUES ('${plate}', '${make}', '${model}', ${year}, '${body.type}', '${status}', ${odometerKm}, '${now}')`)
-  const stmt2: any = sqlite.query(`SELECT id, plate, make, model, year, type, status, odometer_km, created_at FROM vehicles WHERE id = last_insert_rowid()`)
+  const stmt2: any = sqlite.query('SELECT id, plate, make, model, year, type, status, odometer_km, created_at FROM vehicles WHERE id = ?')
   const vehicle = stmt2.get() as any
   return c.json({ id: vehicle.id, ...vehicle }, 201)
 })
@@ -141,9 +141,9 @@ vehicleRoutes.patch('/api/vehicles/:id', requireSession, requireAdmin, async c =
     }
     update.odometer_km = odometerKm
   }
-  sqlite.exec(`UPDATE vehicles SET ? WHERE id = ?`, JSON.stringify(update), [id])
-  const stmt: any = sqlite.query(`SELECT id, plate, make, model, year, type, status, odometer_km, created_at FROM vehicles WHERE id = ?`, [id])
-  const vehicle = stmt.get() as any
+  sqlite.exec('UPDATE vehicles SET plate=?, make=?, model=?, year=?, type=?, status=?, odometer_km=?, created_at=? WHERE id = ?', [update.plate, update.make, update.model, update.year, update.type, update.status, update.odometer_km, update.created_at, id])
+  const stmt: any = sqlite.query('SELECT id, plate, make, model, year, type, status, odometer_km, created_at FROM vehicles WHERE id = ?')
+  const vehicle = stmt.get(id) as any
   return c.json({ id: vehicle.id, ...vehicle })
 })
 

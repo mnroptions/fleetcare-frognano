@@ -2,8 +2,9 @@ import { Database } from 'bun:sqlite'
 import { drizzle } from 'drizzle-orm/bun-sqlite'
 import { existsSync, mkdirSync } from 'fs'
 import { join } from 'path'
+import { users, vehicles, jobs, sessions } from './schema'
 
-const DATABASE_PATH = process.env.DATABASE_PATH || './data/fleet.sqlite'
+const dbPath = process.env.DATABASE_PATH || './data/fleet.sqlite'; const DATABASE_PATH = dbPath.startsWith('/') ? dbPath : join(process.cwd(), dbPath)
 
 if (!existsSync(join(process.cwd(), 'data'))) {
   mkdirSync(join(process.cwd(), 'data'), { recursive: true })
