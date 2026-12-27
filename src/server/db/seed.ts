@@ -123,7 +123,7 @@ async function seed(): Promise<void> {
   for (let i = 0; i < 60; i++) {
     const vehicleId = vehicleIds[vehiclesData[i % 24].plate]
     const priority = priorities[i % 3]
-    const status = i < 40 ? 'done' : statusList[i % 3]
+    const status = i < 40 ? 'done' : statusList[i % 2]
     const dueOffset = Math.floor(Math.random() * 180) - 90
     const dueDate = new Date(today)
     dueDate.setDate(dueDate.getDate() + dueOffset)
