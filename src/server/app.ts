@@ -1,19 +1,13 @@
 import { Hono } from 'hono'
-import { Database } from 'bun:sqlite'
 import { existsSync, mkdirSync } from 'fs'
 import { join } from 'path'
+import { sqlite } from './db/index'
 
 const DATABASE_PATH = process.env.DATABASE_PATH || './data/fleet.sqlite'
 
 if (!existsSync(join(process.cwd(), 'data'))) {
   mkdirSync(join(process.cwd(), 'data'), { recursive: true })
 }
-
-const sqlite = new Database(DATABASE_PATH, { create: true })
-sqlite.exec(`CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE, name TEXT NOT NULL, role TEXT NOT NULL, password_hash TEXT NOT NULL)`)
-sqlite.exec(`CREATE TABLE IF NOT EXISTS vehicles (id INTEGER PRIMARY KEY AUTOINCREMENT, plate TEXT NOT NULL UNIQUE, make TEXT NOT NULL, model TEXT NOT NULL, year INTEGER NOT NULL, type TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', odometer_km INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)`)
-sqlite.exec(`CREATE TABLE IF NOT EXISTS jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, vehicle_id INTEGER NOT NULL, title TEXT NOT NULL, description TEXT, priority TEXT NOT NULL, status TEXT NOT NULL, due_date TEXT, assignee TEXT, cost_cents INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, completed_at TEXT)`)
-sqlite.exec(`CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL UNIQUE, username TEXT NOT NULL, expires_at TEXT NOT NULL)`)
 
 import { seed } from './db/seed'
 
@@ -59,7 +53,7 @@ app.post('/api/logout', requireSession, async c => {
 app.get('/api/me', requireSession, getMe)
 
 app.get('/api/users', requireSession, async c => {
-  const stmt: any = sqlite.query('SELECT username, name, role FROM users')
+  const stmt: any = (sqlite as any).query('SELECT username, name, role FROM users')
   return c.json((stmt.all() as any[]))
 })
 
@@ -82,20 +76,20 @@ app.get('/api/vehicles', requireSession, async c => {
     params.push(type)
   }
   sql += ' ORDER BY plate'
-  const stmt: any = sqlite.query(sql)
+  const stmt: any = (sqlite as any).query(sql)
   const vehicles = stmt.all(...params) as any[]
   return c.json({ vehicles, total: vehicles.length })
 })
 
 app.get('/api/vehicles/:id', requireSession, async c => {
   const id = c.req.param('id')
-  const stmt: any = sqlite.query(`SELECT id, plate, make, model, year, type, status, odometer_km, created_at FROM vehicles WHERE id = ?`).get()
+  const stmt: any = (sqlite as any).query(`SELECT id, plate, make, model, year, type, status, odometer_km, created_at FROM vehicles WHERE id = ?`).get()
   const vehicle = stmt as any
   if (!vehicle) {
     return c.json({ error: 'Not found' }, 404)
   }
-  const stmt2: any = sqlite.query(`SELECT id, vehicle_id, title, description, priority, status, due_date, assignee, cost_cents, created_at, completed_at FROM jobs WHERE vehicle_id = ? ORDER BY id DESC`).all([id])
-  const jobs = (stmt2.all() as any[]) as any[] as any[]
+  const stmt2: any = (sqlite as any).query(`SELECT id, vehicle_id, title, description, priority, status, due_date, assignee, cost_cents, created_at, completed_at FROM jobs WHERE vehicle_id = ? ORDER BY id DESC`).all([id] as any)
+  const jobs = (stmt2.all() as any[])
   return c.json({ ...vehicle, jobs })
 })
 
@@ -133,13 +127,13 @@ app.post('/api/vehicles', requireSession, requireAdmin, async c => {
   if (!['active', 'workshop', 'retired'].includes(status)) {
     return c.json({ error: 'Invalid status' }, 400)
   }
-  const stmt: any = sqlite.query(`SELECT id FROM vehicles WHERE plate = ?`).get()
+  const stmt: any = (sqlite as any).query(`SELECT id FROM vehicles WHERE plate = ?`).get()
   if (stmt.get()) {
     return c.json({ error: 'Plate already exists' }, 409)
   }
-  const now = new Date().toISOString().split('T')[0]
-  sqlite.exec(`INSERT INTO vehicles (plate, make, model, year, type, status, odometer_km, created_at) VALUES ('${plate}', '${make}', '${model}', ${year}, '${body.type}', '${status}', ${odometerKm}, '${now}')`)
-  const stmt2: any = sqlite.query(`SELECT id, plate, make, model, year, type, status, odometer_km, created_at FROM vehicles WHERE id = last_insert_rowid()`)
+  const nowDate = new Date().toISOString().split('T')[0]
+  (sqlite as any).exec(`INSERT INTO vehicles (plate, make, model, year, type, status, odometer_km, created_at) VALUES ('${plate}', '${make}', '${model}', ${year}, '${body.type}', '${status}', ${odometerKm}, '${nowDate}')`)
+  const stmt2: any = (sqlite as any).query(`SELECT id, plate, make, model, year, type, status, odometer_km, created_at FROM vehicles WHERE id = last_insert_rowid()`)
   const vehicle = stmt2.get() as any
   return c.json({ id: vehicle.id, ...vehicle }, 201)
 })
@@ -198,17 +192,18 @@ app.patch('/api/vehicles/:id', requireSession, requireAdmin, async c => {
     if (!Number.isInteger(odometerKm) || odometerKm < 0) {
       return c.json({ error: 'Odometer must be non-negative integer' }, 400)
     }
-    update.odometerKm = odometerKm
+    update.odometer_km = odometerKm
   }
-  sqlite.exec(`UPDATE vehicles SET ? WHERE id = ?`, JSON.stringify(update), [id])
-  const stmt: any = sqlite.query(`SELECT id, plate, make, model, year, type, status, odometer_km, created_at FROM vehicles WHERE id = ?`, [id])
+  (sqlite as any).exec(`UPDATE vehicles SET ? WHERE id = ?`, JSON.stringify(update), [id] as any)
+  const stmt: any = (sqlite as any).query(`SELECT id, plate, make, model, year, type, status, odometer_km, created_at FROM vehicles WHERE id = ?`, [id] as any)
   const vehicle = stmt.get() as any
   return c.json({ id: vehicle.id, ...vehicle })
 })
 
 app.delete('/api/vehicles/:id', requireSession, requireAdmin, async c => {
   const id = c.req.param('id')
-  sqlite.exec(`DELETE FROM vehicles WHERE id = ?`, [id])
+  (sqlite as any).exec(`DELETE FROM jobs WHERE vehicle_id = ?`, [id] as any)
+  (sqlite as any).exec(`DELETE FROM vehicles WHERE id = ?`, [id] as any)
   return c.json({})
 })
 
@@ -231,7 +226,7 @@ app.get('/api/jobs', requireSession, async c => {
     params.push(assignee)
   }
   sql += ' ORDER BY id'
-  const stmt: any = sqlite.query(sql)
+  const stmt: any = (sqlite as any).query(sql)
   const jobs = stmt.all(...params) as any[]
   return c.json({ jobs, total: jobs.length })
 })
@@ -261,17 +256,17 @@ app.post('/api/jobs', requireSession, async c => {
   if (!Number.isInteger(costCents) || costCents < 0) {
     return c.json({ error: 'Cost must be non-negative integer' }, 400)
   }
-  const stmt: any = sqlite.query(`SELECT id FROM vehicles WHERE id = ?`).get() as any
+  const stmt: any = (sqlite as any).query(`SELECT id FROM vehicles WHERE id = ?`).get() as any
   if (!stmt.get()) {
     return c.json({ error: 'Vehicle not found' }, 400)
   }
-  const assigneeCheck = assignee !== null ? sqlite.query(`SELECT id FROM users WHERE username = ?`).get() as any : null
+  const assigneeCheck = assignee !== null ? (sqlite as any).query(`SELECT id FROM users WHERE username = ?`).get() as any : null
   if (assignee !== null && assigneeCheck && !assigneeCheck.get()) {
     return c.json({ error: 'Assignee not found' }, 400)
   }
-  const now = new Date().toISOString().split('T')[0]
-  sqlite.exec(`INSERT INTO jobs (vehicle_id, title, description, priority, status, due_date, assignee, cost_cents, created_at, completed_at) VALUES (${vehicleId}, '${title}', '${body.description ?? ""}', '${priority}', 'open', ${dueDate === null ? 'NULL' : `'${dueDate}'`}, ${assignee === null ? 'NULL' : `'${assignee}'`}, ${costCents}, '${now}', NULL)`)
-  const stmt2: any = sqlite.query(`SELECT id, vehicle_id, title, description, priority, status, due_date, assignee, cost_cents, created_at, completed_at FROM jobs WHERE id = last_insert_rowid()`)
+  const nowDate = new Date().toISOString().split('T')[0]
+  (sqlite as any).exec(`INSERT INTO jobs (vehicle_id, title, description, priority, status, due_date, assignee, cost_cents, created_at, completed_at) VALUES (${vehicleId}, '${title}', '${body.description ?? ""}', '${priority}', 'open', ${dueDate === null ? 'NULL' : `'${dueDate}'`}, ${assignee === null ? 'NULL' : `'${assignee}'`}, ${costCents}, '${nowDate}', NULL)`)
+  const stmt2: any = (sqlite as any).query(`SELECT id, vehicle_id, title, description, priority, status, due_date, assignee, cost_cents, created_at, completed_at FROM jobs WHERE id = last_insert_rowid()`)
   const job = stmt2.get() as any
   return c.json({ id: job.id, ...job }, 201)
 })
@@ -325,32 +320,32 @@ app.patch('/api/jobs/:id', requireSession, async c => {
     }
     update.costCents = costCents
   }
-  sqlite.exec(`UPDATE jobs SET ? WHERE id = ?`, JSON.stringify(update), [id])
-  const stmt: any = sqlite.query(`SELECT id, vehicle_id, title, description, priority, status, due_date, assignee, cost_cents, created_at, completed_at FROM jobs WHERE id = ?`).get() as any
+  (sqlite as any).exec(`UPDATE jobs SET ? WHERE id = ?`, JSON.stringify(update), [id] as any)
+  const stmt: any = (sqlite as any).query(`SELECT id, vehicle_id, title, description, priority, status, due_date, assignee, cost_cents, created_at, completed_at FROM jobs WHERE id = ?`).get() as any
   const job = stmt.get() as any
   return c.json({ id: job.id, ...job })
 })
 
 app.delete('/api/jobs/:id', requireSession, requireAdmin, async c => {
   const id = c.req.param('id')
-  sqlite.exec(`DELETE FROM jobs WHERE id = ?`, [id])
+  (sqlite as any).exec(`DELETE FROM jobs WHERE id = ?`, [id] as any)
   return c.json({})
 })
 
 app.get('/api/summary', requireSession, async c => {
   const now = new Date()
   const today = now.toISOString().split('T')[0]
-  const stmt: any = sqlite.query(`SELECT status, count(*) as cnt FROM vehicles GROUP BY status`)
+  const stmt: any = (sqlite as any).query(`SELECT status, count(*) as cnt FROM vehicles GROUP BY status`)
   const vehicles = { active: 0, workshop: 0, retired: 0 }
   (stmt.all() as any[]).forEach(row => {
-    vehicles[row.status as keyof typeof vehicles] = (row.cnt as number)
+    vehicles[row.status as keyof typeof vehicles] = Number(row.cnt)
   })
-  const stmt2: any = sqlite.query(`SELECT status, count(*) as cnt FROM jobs WHERE status != 'done' GROUP BY status UNION ALL SELECT 'done', count(*) as cnt FROM jobs WHERE status = 'done'`)
+  const stmt2: any = (sqlite as any).query(`SELECT status, count(*) as cnt FROM jobs WHERE status != 'done' GROUP BY status UNION ALL SELECT 'done', count(*) as cnt FROM jobs WHERE status = 'done'`)
   const jobs = { open: 0, in_progress: 0, done: 0 }
   (stmt2.all() as any[]).forEach(row => {
-    jobs[row.status as keyof typeof jobs] = (row.cnt as number)
+    jobs[row.status as keyof typeof jobs] = Number(row.cnt)
   })
-  const stmt3: any = sqlite.query(`SELECT completed_at, cost_cents FROM jobs WHERE status = 'done'`)
+  const stmt3: any = (sqlite as any).query(`SELECT completed_at, cost_cents FROM jobs WHERE status = 'done'`)
   let overdue = 0
   (stmt3.all() as any[]).forEach(row => {
     const dueDate = row.due_date
@@ -358,21 +353,21 @@ app.get('/api/summary', requireSession, async c => {
       overdue++
     }
   })
-  const stmt4: any = sqlite.query(`SELECT completed_at, cost_cents FROM jobs WHERE status = 'done'`)
+  const stmt4: any = (sqlite as any).query(`SELECT completed_at, cost_cents FROM jobs WHERE status = 'done'`)
   const costByMonth: { month: string; costCents: number }[] = []
   for (let i = 0; i < 6; i++) {
     const date = new Date(now.getFullYear(), now.getMonth() - i, 1)
     const month = date.toISOString().slice(0, 7)
-    const sum = stmt4.query(`SELECT SUM(cost_cents) FROM jobs WHERE completed_at LIKE ?`, [`${month}%`])((stmt4.query(`SELECT SUM(cost_cents) FROM jobs WHERE completed_at LIKE ?`, [`${month}%`]).all() as any[]).reduce((sum: number, row: any) => sum + (row.cost_cents as number), 0)
+    const sum = (stmt4.query(`SELECT SUM(cost_cents) FROM jobs WHERE completed_at LIKE ?`, [`${month}%`] as any).all() as any[]).reduce((sum: number, row: any) => sum + (row.cost_cents as number), 0)
     costByMonth.push({ month, costCents: sum })
   }
-  const stmt5: any = sqlite.query(`SELECT v.id, v.plate, COALESCE(SUM(j.cost_cents), 0) as cost_cents FROM vehicles v LEFT JOIN jobs j ON v.id = j.vehicle_id AND j.status = 'done' GROUP BY v.id ORDER BY cost_cents DESC LIMIT 5`)
+  const stmt5: any = (sqlite as any).query(`SELECT v.id, v.plate, COALESCE(SUM(j.cost_cents), 0) as cost_cents FROM vehicles v LEFT JOIN jobs j ON v.id = j.vehicle_id AND j.status = 'done' GROUP BY v.id ORDER BY cost_cents DESC LIMIT 5`)
   const topVehicles = (stmt5.all() as any[]).map(row => ({ id: row.id, plate: row.plate, costCents: row.cost_cents as number }))
   return c.json({ vehicles, jobs, overdue, costByMonth, topVehicles })
 })
 
 app.get('/api/vehicles.csv', requireSession, async c => {
-  const stmt: any = sqlite.query(`SELECT plate, make, model, year, type, status, odometer_km FROM vehicles`)
+  const stmt: any = (sqlite as any).query(`SELECT plate, make, model, year, type, status, odometer_km FROM vehicles`)
   const rows = (stmt.all() as any[]) as any[]
   let csv = 'plate,make,model,year,type,status,odometer_km\n'
   rows.forEach(row => {

@@ -1,4 +1,5 @@
 import { integer, text, sqliteTable } from 'drizzle-orm/sqlite-core'
+import sqlite from 'bun:sqlite'
 
 export const users = sqliteTable('users', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -40,3 +41,5 @@ export const sessions = sqliteTable('sessions', {
   username: text('username').notNull(),
   expiresAt: text('expires_at').notNull()
 })
+
+export { sqlite }
