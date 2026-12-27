@@ -394,3 +394,9 @@ app.get('*', async c => {
 })
 
 export { app }
+
+import { jobRoutes } from './routes/jobs'
+import { summaryRoutes } from './routes/summary'
+
+app.route('/api/jobs', jobRoutes)
+app.route('/api/summary', summaryRoutes)
