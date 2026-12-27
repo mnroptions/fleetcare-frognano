@@ -16,4 +16,4 @@ sqlite.exec(`CREATE TABLE IF NOT EXISTS jobs (id INTEGER PRIMARY KEY AUTOINCREME
 sqlite.exec(`CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL UNIQUE, username TEXT NOT NULL, expires_at TEXT NOT NULL)`)
 
 export const db = drizzle(sqlite)
-export { users, vehicles, jobs, sessions } from './schema'
+export { sqlite, users, vehicles, jobs, sessions } from './schema'

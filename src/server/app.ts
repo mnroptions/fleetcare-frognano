@@ -198,7 +198,7 @@ app.patch('/api/vehicles/:id', requireSession, requireAdmin, async c => {
     if (!Number.isInteger(odometerKm) || odometerKm < 0) {
       return c.json({ error: 'Odometer must be non-negative integer' }, 400)
     }
-    update.odometerKm = odometerKm
+    update.odometer_km = odometerKm
   }
   sqlite.exec(`UPDATE vehicles SET ? WHERE id = ?`, JSON.stringify(update), [id])
   const stmt: any = sqlite.query(`SELECT id, plate, make, model, year, type, status, odometer_km, created_at FROM vehicles WHERE id = ?`, [id])
@@ -208,7 +208,8 @@ app.patch('/api/vehicles/:id', requireSession, requireAdmin, async c => {
 
 app.delete('/api/vehicles/:id', requireSession, requireAdmin, async c => {
   const id = c.req.param('id')
-  sqlite.exec(`DELETE FROM vehicles WHERE id = ?`, [id])
+  sqlite.exec(`DELETE FROM jobs WHERE vehicle_id = ?`, [id])
+sqlite.exec(`DELETE FROM vehicles WHERE id = ?`, [id])
   return c.json({})
 })
 
