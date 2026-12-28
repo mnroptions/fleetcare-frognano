@@ -3,7 +3,7 @@ import { login, logout, getMe } from '../auth'
 
 const authRoutes = new Hono()
 
-authRoutes.post('/signin', async c => {
+authRoutes.post('/login', async c => {
   const body = await c.req.json() as { username: string; password: string }
   try {
     const result = login(c, body.username, body.password)

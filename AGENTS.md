@@ -7,6 +7,7 @@ Rules for every coding agent (and person) working on FleetCare.
 | `SPEC.md` | What to build. It decides when documents disagree. |
 | `docs/STACK.md` | Working syntax for the installed library versions. Trust it over memory. |
 | `docs/DESIGN.md` | Colours, spacing, components and interface rules. Read it before any UI work. |
+| `docs/ROADMAP.md` | Plans for version 2. Do not build them in version 1. |
 | `CONTRIBUTING.md` | Branches, commits, pull requests. |
 
 ## Commands
@@ -17,6 +18,7 @@ Rules for every coding agent (and person) working on FleetCare.
 | `bun test` | Automated tests |
 | `bun run build` | Builds the client into `dist/` |
 | `PORT=9000 DATABASE_PATH=/tmp/x/fleet.sqlite bun src/server/index.ts` | Starts the server with a new database |
+| `bun acceptance/api-check.ts URL` | API integration checks, see `acceptance/README.md` |
 | `/checks/run` | Acceptance checks, only in the build workspace |
 
 ## Structure
@@ -38,4 +40,4 @@ Rules for every coding agent (and person) working on FleetCare.
 3. `git status` is clean, and the branch is pushed.
 
 ## Never
-Never delete `.git`, rewrite history, commit to `main`, or change the files that define the task (`SPEC.md`, `AGENTS.md`, `docs/`, package and TypeScript settings) to make a check pass.
+Never delete `.git`, rewrite history, commit to `main`, or change the files that define the task (`SPEC.md`, `AGENTS.md`, `docs/`, `acceptance/`, package and TypeScript settings) to make a check pass.

@@ -8,7 +8,7 @@ const app = new Hono()
 app.get('/health', c => c.json({ status: 'ok' }))
 
 const api = new Hono()
-api.route('/auth', authRoutes)
+api.route('/', authRoutes)
 api.route('/vehicles', vehicleRoutes)
 api.route('/jobs', jobRoutes)
 api.route('/summary', summaryRoutes)

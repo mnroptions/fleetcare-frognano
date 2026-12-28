@@ -1,0 +1,10 @@
+// FleetCare database checks: run the seed twice on a new file and look at the rows.
+import { Database } from 'bun:sqlite'
+const f = '/tmp/dbcheck/fleet.sqlite', out: string[] = [], run = async () => { const p = Bun.spawn(['bun', 'src/server/db/seed.ts'], { env: { ...process.env, DATABASE_PATH: f }, stdout: 'pipe', stderr: 'pipe' }); const t = setTimeout(() => p.kill(), 15000); const e = await new Response(p.stderr).text(); const c = await p.exited; clearTimeout(t); if (c) throw Error(`bun src/server/db/seed.ts exits with ${c}: ${e.slice(-500).replace(/\s+/g, ' ')}`) }
+const t = async (n: string, g: () => Promise<void> | void) => { try { await g(); out.push('PASS ' + n) } catch (e) { out.push(`FAIL ${n} - ${(e as Error).message.slice(0, 600)}`) } }
+let d: Database; const n = (q: string) => Object.values(d.query(q).get() as object)[0] as number, ok = (v: unknown, m: string) => { if (!v) throw Error(m) }
+await t('db: seed runs twice', async () => { await run(); await run(); d = new Database(f, { readonly: true }) })
+await t('db: users', () => { ok(d, 'seed does not work'); ok([6, 8].includes(n('select count(*) from users')), `users has ${n('select count(*) from users')} rows after two runs, expected 6, or 8 after the roles step`); ok(n("select count(*) from users where username in ('demouser','demoadmin')") === 2, 'demouser and demoadmin are needed') })
+await t('db: vehicles', () => { ok(d, 'seed does not work'); const v = n('select count(*) from vehicles'); ok(v === 24, `vehicles has ${v} rows, expected 24`); ok(n('select count(distinct type) from vehicles') === 4 && n('select count(distinct status) from vehicles') === 3, 'all 4 types and 3 statuses are needed') })
+await t('db: jobs and sessions', () => { ok(d, 'seed does not work'); const j = n('select count(*) from jobs'); ok(j === 60, `jobs has ${j} rows, expected 60`); ok(n('select count(distinct status) from jobs') === 3, 'all 3 job statuses are needed'); const o = n("select count(*) from jobs where status='done'"); ok(o >= 34 && o <= 46, `${o} jobs are done, expected about 40`); n('select count(*) from sessions') })
+console.log(out.join('\n'))
